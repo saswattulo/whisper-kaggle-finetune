@@ -94,3 +94,7 @@ PyTorch · 🤗 Transformers `Seq2SeqTrainer` · 🤗 Datasets · `evaluate`/`ji
 ## Secrets
 
 No tokens are stored in this repo. The notebook reads `HF_TOKEN` from Kaggle Secrets; the API reads it from the environment.
+
+## License
+
+[MIT](LICENSE)
