@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# Secrets
+.env
+.env.*
+*.token
+.huggingface/
+kaggle.json
+
+# Model weights, checkpoints and data (these live on the Hugging Face Hub)
+whisper-ft/
+whisper-final/
+whisper-ct2/
+checkpoint-*/
+model/
+*.safetensors
+*.bin
+*.pt
+*.wav
+*.mp3
+*.m4a
+*.flac
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/

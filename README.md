@@ -1,0 +1,96 @@
+# Whisper fine-tuning on Kaggle (free GPU) + deployable STT API
+
+Fine-tune OpenAI's **Whisper small** (or base) on Kaggle's free T4 GPUs, push it to the Hugging Face Hub,
+convert it to **faster-whisper / CTranslate2**, and serve it as a small **FastAPI** speech-to-text API
+that runs on CPU (locally, in Docker, or on Hugging Face Spaces).
+
+```
+notebooks/whisper_finetune_kaggle.ipynb   Kaggle notebook: data → train → eval → push → CT2 export
+deploy/                                   FastAPI + faster-whisper service (Dockerfile included)
+```
+
+```
+Kaggle notebook ──► saswattulo/whisper-small-en       (transformers weights)
+                └─► saswattulo/whisper-small-en-ct2   (CTranslate2, used by the API)
+```
+
+## Results
+
+Whisper small on the **FLEURS `en_us`** test set (500 samples). "Normalized" uses Whisper's `BasicTextNormalizer`
+(lowercase, punctuation stripped), which is the fair comparison because FLEURS references are lowercase without punctuation.
+
+| Model | WER raw | WER normalized |
+|---|---|---|
+| `openai/whisper-small` (baseline, zero-shot) | 26.7 | **7.0** |
+| Fine-tuned, 1,000 steps (best checkpoint, step 500) | 8.17 | 7.45 |
+
+Takeaways:
+- The big drop in *raw* WER is mostly the model learning FLEURS' transcript style (lowercase, no punctuation), not better recognition.
+- On normalized WER the fine-tuned model is about the same as the baseline (slightly worse). Whisper small is already strong on
+  clean read English, and FLEURS has only ~10 h per language, so the model overfits quickly (train loss ≈ 0.007 by step 1,000).
+- Fine-tuning pays off most on audio Whisper is weak at: a specific accent, domain vocabulary, noisy recordings, or a lower-resource language.
+  The notebook supports any FLEURS language and your own audio (`audiofolder`).
+
+Test run: 1,000 steps, batch 16, fp16, one T4, about 47 minutes.
+
+## 1. Fine-tune on Kaggle
+
+1. Create a new Kaggle notebook and **File → Import Notebook** → upload `notebooks/whisper_finetune_kaggle.ipynb`.
+2. **Settings → Accelerator → GPU T4 x2**, and **Internet on** (phone verification is required for both).
+3. Optional (recommended): **Add-ons → Secrets** → add `HF_TOKEN`, a Hugging Face *write* token. In the Config cell set
+   `PUSH_TO_HUB = True` and `HUB_MODEL_ID = "<your-hf-username>/whisper-small-en"`.
+4. Edit the **Config** cell: `MODEL_NAME`, `LANGUAGE`, `FLEURS_CONFIG` (e.g. `en_us`, `hi_in`, `bn_in`), `MAX_STEPS`
+   (1000 for a quick test, ~4000 for a real run).
+5. **Save Version → Save & Run All (Commit)** so it keeps running in the background (up to 12 h).
+
+Notes:
+- Data: Google **FLEURS** loaded from the Hub's parquet conversion (one language folder only). Common Voice is no longer on
+  the Hugging Face Hub. To use your own audio, upload a Kaggle Dataset with audio files + `metadata.csv`
+  (`file_name,transcription`) and set `DATA_SOURCE = "audiofolder"`.
+- Uses Kaggle's preinstalled `datasets` (don't reinstall it mid-session) and decodes audio with `soundfile` + `librosa`.
+- **Resuming:** with `PUSH_TO_HUB`, the latest checkpoint is pulled from the Hub on start-up. Without it, attach the previous
+  version's output as input and the notebook continues from the newest `checkpoint-*`. A time guard saves and stops before the 12 h cap.
+- The last cell, **Export for deployment**, converts the model to CTranslate2 and pushes `<HUB_MODEL_ID>-ct2`.
+
+## 2. Run the API locally
+
+```bash
+cd deploy
+python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+export HF_TOKEN=hf_xxx                                  # only needed if the model repo is private
+uvicorn app:app --port 8000
+```
+
+Open http://localhost:8000/docs, or:
+
+```bash
+curl -F "file=@sample.wav" http://localhost:8000/transcribe
+# {"text": "...", "segments": [...], "audio_seconds": 3.2, "processing_seconds": 0.9}
+```
+
+Docker:
+
+```bash
+docker build -t whisper-stt deploy
+docker run -p 8000:8000 -e HF_TOKEN=hf_xxx -v whisper-cache:/data/hf whisper-stt
+```
+
+## 3. Deploy on Hugging Face Spaces (free CPU)
+
+1. huggingface.co → **New Space** → SDK **Docker** → Blank, free CPU hardware.
+2. Upload `deploy/app.py`, `deploy/requirements.txt` and `deploy/Dockerfile`.
+3. Space **Settings → Variables and secrets**: secret `HF_TOKEN` (if the model is private), variable `PORT` = `7860`.
+4. The API is served at `https://<user>-<space>.hf.space/docs`.
+
+Settings (`MODEL`, `DEVICE`, `COMPUTE_TYPE`, `LANGUAGE`, `MAX_UPLOAD_MB`, ...) and more notes are in [deploy/README.md](deploy/README.md).
+The fine-tuned model outputs lowercase text without punctuation (FLEURS style). For normal cased, punctuated output,
+set `MODEL=Systran/faster-whisper-small`.
+
+## Tech
+
+PyTorch · 🤗 Transformers `Seq2SeqTrainer` · 🤗 Datasets · `evaluate`/`jiwer` · CTranslate2 · faster-whisper · FastAPI · Docker
+
+## Secrets
+
+No tokens are stored in this repo. The notebook reads `HF_TOKEN` from Kaggle Secrets; the API reads it from the environment.

@@ -1,0 +1,5 @@
+faster-whisper>=1.2,<2
+av<19                 # PyAV 19 removed an argument faster-whisper 1.2 uses
+fastapi>=0.115
+uvicorn[standard]>=0.30
+python-multipart>=0.0.9
