@@ -6,6 +6,8 @@ that runs on CPU (locally, in Docker, or on Hugging Face Spaces).
 
 ```
 notebooks/whisper_finetune_kaggle.ipynb   Kaggle notebook: data → train → eval → push → CT2 export
+notebooks/whisper_finetune_ami.ipynb      Same pipeline on AMI meeting speech
+kaggle/, scripts/kaggle_push.sh           Kaggle CLI metadata + push script for the AMI run
 deploy/                                   FastAPI + faster-whisper service (Dockerfile included)
 ```
 
@@ -51,6 +53,27 @@ Notes:
 - **Resuming:** with `PUSH_TO_HUB`, the latest checkpoint is pulled from the Hub on start-up. Without it, attach the previous
   version's output as input and the notebook continues from the newest `checkpoint-*`. A time guard saves and stops before the 12 h cap.
 - The last cell, **Export for deployment**, converts the model to CTranslate2 and pushes `<HUB_MODEL_ID>-ct2`.
+
+## 1b. Run the AMI notebook from your terminal (Kaggle CLI)
+
+`kaggle/kernel-metadata.json` + `scripts/kaggle_push.sh` push `notebooks/whisper_finetune_ami.ipynb` as the private kernel
+`saswattulo/whisper-small-ami` (GPU and Internet on). Run these on your own machine.
+
+One-time setup:
+1. `pip install kaggle`
+2. Kaggle → Settings → **Create New Token**, save the downloaded `kaggle.json` to `~/.kaggle/kaggle.json`, then `chmod 600 ~/.kaggle/kaggle.json`.
+3. Add `HF_TOKEN` (a Hugging Face write token) once as a Kaggle Secret in the UI: open the notebook → **Add-ons → Secrets**, and attach it to the notebook.
+   Secrets can't be set through the CLI, and no token belongs in this repo.
+
+Run and monitor:
+```bash
+./scripts/kaggle_push.sh                                   # push and start the run
+kaggle kernels status saswattulo/whisper-small-ami         # queued / running / complete / error
+kaggle kernels output saswattulo/whisper-small-ami -p ./kaggle_output   # download logs and outputs
+```
+
+Caveat: the metadata only says `enable_gpu: true`. Kaggle picks the accelerator type, so for T4 x2 you may need to open the kernel
+in the UI (**Settings → Accelerator**) and choose it, then **Save & Run All**. Check the Secret is attached there too.
 
 ## 2. Run the API locally
 
