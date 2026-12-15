@@ -7,6 +7,7 @@ that runs on CPU (locally, in Docker, or on Hugging Face Spaces).
 ```
 notebooks/whisper_finetune_kaggle.ipynb   Kaggle notebook: data → train → eval → push → CT2 export
 notebooks/whisper_finetune_ami.ipynb      Same pipeline on AMI meeting speech
+docs/model_card_ami.md                    Hugging Face model card text for saswattulo/whisper-small-ami
 kaggle/, scripts/kaggle_push.sh           Kaggle CLI metadata + push script for the AMI run
 deploy/                                   FastAPI + faster-whisper service (Dockerfile included)
 ```
@@ -34,6 +35,37 @@ Takeaways:
   The notebook supports any FLEURS language and your own audio (`audiofolder`).
 
 Test run: 1,000 steps, batch 16, fp16, one T4, about 47 minutes.
+
+### AMI meeting speech (Whisper small, run on Dec 15, 2026)
+
+Harder, conversational English: `edinburghcstr/ami`, `ihm` (headset mics), 5 of 42 train shards (about 13k clips), labels
+lowercased. 1,600 steps (about 2 epochs), batch 16, fp16, one Kaggle T4, **1 h 09 min** of training.
+Eval: 500 clips from the AMI `test` split, same clips for baseline and fine-tuned model.
+
+| Model | WER raw | WER normalized | Eval loss |
+|---|---|---|---|
+| `openai/whisper-small` (zero-shot) | 48.69 | 24.46 | 1.65 |
+| Fine-tuned, 1,600 steps | **12.71** | **12.80** | 0.2455 |
+
+Normalized WER drops by **47.7% relative** (24.46 → 12.80); raw WER by 73.9%.
+
+| Step | 400 | 800 | 1200 | 1600 |
+|---|---|---|---|---|
+| WER raw | 13.25 | 13.48 | 13.01 | 12.71 |
+
+Train loss fell from 0.24 to 0.07 while validation loss stayed flat around 0.245, so most of the gain came early and
+further steps mostly fit the training set.
+
+Caveats:
+- The 500-clip eval set is the AMI `test` split and was also used to pick the best checkpoint (`load_best_model_at_end`),
+  so the numbers are slightly optimistic. There is no separate held-out set. Treat them as indicative.
+- Labels are lowercased, so the model outputs lowercase text. The raw gap versus the baseline is mostly style; the
+  normalized numbers are the fair comparison.
+- Training used 5 of 42 shards and 2 of 4 test shards, with a single run (no seeds or error bars).
+- `ihm` is headset audio; far-field (`sdm`) will be worse.
+- AMI numbers and FLEURS numbers use different data and are not comparable.
+
+Model: [`saswattulo/whisper-small-ami`](https://huggingface.co/saswattulo/whisper-small-ami). Model card text: [docs/model_card_ami.md](docs/model_card_ami.md).
 
 ## 1. Fine-tune on Kaggle
 
@@ -65,7 +97,7 @@ One-time setup:
 3. Add `HF_TOKEN` (a Hugging Face write token) once as a Kaggle Secret in the UI: open the notebook → **Add-ons → Secrets**, and attach it to the notebook.
    Secrets can't be set through the CLI, and no token belongs in this repo.
 
-Run and monitor:
+Run and monitor (this is how the AMI run above was launched):
 ```bash
 ./scripts/kaggle_push.sh                                   # push and start the run
 kaggle kernels status saswattulo/whisper-small-ami         # queued / running / complete / error
