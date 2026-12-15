@@ -6,7 +6,8 @@ that runs on CPU (locally, in Docker, or on Hugging Face Spaces).
 
 ```
 notebooks/whisper_finetune_kaggle.ipynb   Kaggle notebook: data → train → eval → push → CT2 export
-notebooks/whisper_finetune_ami.ipynb      Same pipeline on AMI meeting speech
+notebooks/whisper_finetune_ami.ipynb      Same pipeline on AMI meeting speech (v1)
+notebooks/whisper_finetune_ami_v2.ipynb   AMI v2: more data, SpecAugment, early stopping, validation/test split
 kaggle/, scripts/kaggle_push.sh           Kaggle CLI metadata + push script for the AMI run
 deploy/                                   FastAPI + faster-whisper service (Dockerfile included)
 ```
@@ -71,6 +72,16 @@ Run and monitor:
 kaggle kernels status saswattulo/whisper-small-ami         # queued / running / complete / error
 kaggle kernels output saswattulo/whisper-small-ami -p ./kaggle_output   # download logs and outputs
 ```
+
+### AMI v2
+
+`./scripts/kaggle_push.sh v2` pushes `notebooks/whisper_finetune_ami_v2.ipynb` as its own kernel `saswattulo/whisper-small-ami-v2`
+(metadata in `kaggle/kernel-metadata-v2.json`) and pushes the model to `saswattulo/whisper-small-ami-v2`. v1 is left untouched.
+Changes vs v1: 20 of 42 train shards (on-the-fly features), LR 5e-6 + weight decay, SpecAugment, early stopping (patience 2 on
+normalized WER), best checkpoint chosen on the AMI **validation** split, and the final WER reported once on the AMI **test** split
+(2,000 samples), next to the zero-shot baseline on the same samples. Results are written to `results_v2.json`. The v1 numbers
+(12.80 normalized) were measured on the split also used for checkpoint selection, so compare to the v2 test numbers with that in mind.
+Status/output: `kaggle kernels status saswattulo/whisper-small-ami-v2`.
 
 Caveat: the metadata only says `enable_gpu: true`. Kaggle picks the accelerator type, so for T4 x2 you may need to open the kernel
 in the UI (**Settings → Accelerator**) and choose it, then **Save & Run All**. Check the Secret is attached there too.

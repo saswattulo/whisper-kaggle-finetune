@@ -1,0 +1,13 @@
+{
+  "id": "saswattulo/whisper-small-ami-v2",
+  "title": "whisper-small-ami-v2",
+  "code_file": "whisper_finetune_ami_v2.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "dataset_sources": [],
+  "competition_sources": [],
+  "kernel_sources": []
+}
