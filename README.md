@@ -64,7 +64,7 @@ different zero-shot baseline (48.69 / 24.46), so it is not directly comparable t
 and WER for `saswattulo/whisper-small-ami-v2-ct2`, using public AMI `ihm` test audio. Each config runs in its own process so peak memory is clean.
 
 ```bash
-pip install faster-whisper "av<19" jiwer psutil huggingface_hub pyarrow soundfile librosa transformers
+pip install -r requirements.txt
 python scripts/benchmark_inference.py                      # about 30-40 min on 4 cores, faster on more
 python scripts/benchmark_inference.py --n-clips 20 --long-minutes 2 --compute-types int8   # quick check
 ```
