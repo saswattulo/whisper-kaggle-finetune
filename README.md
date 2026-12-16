@@ -36,6 +36,28 @@ Takeaways:
 
 Test run: 1,000 steps, batch 16, fp16, one T4, about 47 minutes.
 
+## AMI meeting speech results
+
+Whisper small fine-tuned on English meeting speech from [AMI](https://huggingface.co/datasets/edinburghcstr/ami) (`ihm`, headset mics).
+Model: [`saswattulo/whisper-small-ami-v2`](https://huggingface.co/saswattulo/whisper-small-ami-v2).
+
+**v2 on the held-out AMI test split (2,000 samples, same samples for both models):**
+
+| Model | WER raw | WER normalized | Test loss |
+|---|---|---|---|
+| `openai/whisper-small` (zero-shot) | 44.92 | 22.36 | 1.59 |
+| **whisper-small-ami-v2** (best checkpoint on validation) | **12.09** | **12.02** | **0.228** |
+
+Normalized WER drops 46% relative (22.36 → 12.02); raw WER drops 73% (most of the raw gap is output style: the base model writes cased,
+punctuated text, the AMI references are lowercase). The best validation normalized WER was 8.54, but that split chose the checkpoint,
+so the test numbers above are the ones to quote.
+
+Run: 20 of 42 train shards, LR 5e-6, SpecAugment, early stopping (patience 2) which ended training at step 2,000 of a 6,000 step budget.
+
+v1 (5 shards, 1,600 steps) scored 12.7 raw / 12.8 normalized, but on a validation set that also picked its checkpoint and with a
+different zero-shot baseline (48.69 / 24.46), so it is not directly comparable to v2. The Hugging Face model card text is in
+[docs/model_card_ami_v2.md](docs/model_card_ami_v2.md).
+
 ## 1. Fine-tune on Kaggle
 
 1. Create a new Kaggle notebook and **File → Import Notebook** → upload `notebooks/whisper_finetune_kaggle.ipynb`.
@@ -81,6 +103,7 @@ Changes vs v1: 20 of 42 train shards (on-the-fly features), LR 5e-6 + weight dec
 normalized WER), best checkpoint chosen on the AMI **validation** split, and the final WER reported once on the AMI **test** split
 (2,000 samples), next to the zero-shot baseline on the same samples. Results are written to `results_v2.json`. The v1 numbers
 (12.80 normalized) were measured on the split also used for checkpoint selection, so compare to the v2 test numbers with that in mind.
+v2 results are in [AMI meeting speech results](#ami-meeting-speech-results).
 Status/output: `kaggle kernels status saswattulo/whisper-small-ami-v2`.
 
 Caveat: the metadata only says `enable_gpu: true`. Kaggle picks the accelerator type, so for T4 x2 you may need to open the kernel
