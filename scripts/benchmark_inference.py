@@ -4,7 +4,7 @@
 Measures real-time factor (RTF), latency, peak memory and WER for several compute types,
 then tries batching and VAD on long audio.
 
-    pip install faster-whisper "av<19" jiwer psutil huggingface_hub pyarrow soundfile librosa transformers
+    pip install -r requirements.txt
     python scripts/benchmark_inference.py --model saswattulo/whisper-small-ami-v2-ct2
 
     # quick smoke test

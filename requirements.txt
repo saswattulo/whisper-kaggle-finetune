@@ -1,0 +1,9 @@
+# Dependencies for scripts/benchmark_inference.py (the API has its own: deploy/requirements.txt)
+faster-whisper>=1.2,<2
+av<19                 # PyAV 19 removed an argument faster-whisper 1.2 uses
+jiwer>=3
+huggingface_hub
+pyarrow
+soundfile
+librosa
+transformers>=4.40    # only for Whisper's text normalizer
