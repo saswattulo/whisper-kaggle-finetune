@@ -58,6 +58,51 @@ v1 (5 shards, 1,600 steps) scored 12.7 raw / 12.8 normalized, but on a validatio
 different zero-shot baseline (48.69 / 24.46), so it is not directly comparable to v2. The Hugging Face model card text is in
 [docs/model_card_ami_v2.md](docs/model_card_ami_v2.md).
 
+## Inference benchmark (CPU, CTranslate2)
+
+`scripts/benchmark_inference.py` measures real-time factor (RTF = processing time / audio time, lower is better), latency, peak memory
+and WER for `saswattulo/whisper-small-ami-v2-ct2`, using public AMI `ihm` test audio. Each config runs in its own process so peak memory is clean.
+
+```bash
+pip install faster-whisper "av<19" jiwer psutil huggingface_hub pyarrow soundfile librosa transformers
+python scripts/benchmark_inference.py                      # about 30-40 min on 4 cores, faster on more
+python scripts/benchmark_inference.py --n-clips 20 --long-minutes 2 --compute-types int8   # quick check
+```
+
+Results below were measured on a 4-core x86 cloud VM (faster-whisper 1.2.1, CTranslate2 4.9.3, beam 5, English).
+Your 12-core laptop should be noticeably faster, so run the script there for your own numbers. Raw data: [benchmarks/cpu_4core_ami_v2.json](benchmarks/cpu_4core_ami_v2.json).
+There is no fp16 on CPU, so `float32` is the full-precision reference.
+
+**Short clips** (150 random AMI test utterances, 312 s of audio, average 2 s each, one at a time)
+
+| Compute type | RTF | Mean latency | p95 latency | WER (normalized) | Peak memory |
+|---|---|---|---|---|---|
+| float32 | 1.28 | 2.65 s | 8.0 s | 16.5 | 2.2 GB |
+| **int8** | **0.68** | **1.41 s** | **2.1 s** | 17.2 | **1.6 GB** |
+
+int8 is about 1.9x faster and uses about 27% less memory. The WER difference (+0.7 absolute) is on 150 clips, so treat it as small and noisy, not a measured regression.
+RTF is above 1 for short clips because Whisper always encodes a padded 30 s window, so a 2 s clip costs almost as much as a 30 s one. For short utterances, batch several requests or keep them short in count, not length.
+
+**Long audio** (9.5 min of one speaker from meeting EN2002a, real timing with silences, 148 s of actual speech)
+
+| Mode | float32 RTF | int8 RTF | int8 WER | int8 time for 9.5 min |
+|---|---|---|---|---|
+| Sequential, no VAD | 0.165 | 0.090 | 11.2 | 51 s |
+| Sequential + VAD | 0.181 | 0.045 | 14.4 | 26 s |
+| Batched (8), fixed 30 s chunks | 0.066 | 0.054 | 17.6 | 31 s |
+| Batched (8) + VAD | 0.032 | 0.026 | 13.8 | 15 s |
+| Batched (16) + VAD | 0.035 | 0.025 | 13.8 | 14 s |
+
+Takeaways:
+- Everything is faster than real time on long audio. The best setup, int8 with batching and VAD, runs about 40x real time on 4 cores (RTF 0.025).
+- VAD matters most on audio with silence (here only 26% of the audio is speech): it skips the silence and halves the time.
+- Batch size 8 and 16 perform the same on 4 cores. Batch 16 can use much more memory without VAD (2.8 GB), so use 8.
+- Batched mode with fixed chunks drops words (437 vs 483 words out, WER 17.6 vs 11.2): cutting mid-sentence hurts. Batched with VAD cuts at pauses and is fine. Do not use batching without VAD.
+- Sequential decoding without VAD scored best on WER here (11.2), but VAD variants differ by a few points. One speaker over 9.5 minutes is a small sample, so the WER ranking between modes is only a rough signal.
+- Memory: int8 about 1.6 GB peak, float32 2.2 to 3.7 GB (batch 16 without VAD).
+
+To use this in the API: `deploy/app.py` already uses int8 and VAD. For long files, wrap the model in `faster_whisper.BatchedInferencePipeline` and call `transcribe(..., batch_size=8, vad_filter=True)`.
+
 ## 1. Fine-tune on Kaggle
 
 1. Create a new Kaggle notebook and **File → Import Notebook** → upload `notebooks/whisper_finetune_kaggle.ipynb`.

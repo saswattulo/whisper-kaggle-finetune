@@ -30,3 +30,5 @@ model/
 .DS_Store
 .vscode/
 .idea/
+bench_data/
+benchmark_results.json
