@@ -6,8 +6,10 @@ that runs on CPU (locally, in Docker, or on Hugging Face Spaces).
 
 ```
 notebooks/whisper_finetune_kaggle.ipynb   Kaggle notebook: data → train → eval → push → CT2 export
-notebooks/whisper_finetune_ami.ipynb      Same pipeline on AMI meeting speech
-docs/model_card_ami.md                    Hugging Face model card text for saswattulo/whisper-small-ami
+notebooks/whisper_finetune_ami.ipynb      Same pipeline on AMI meeting speech (v1)
+notebooks/whisper_finetune_ami_v2.ipynb   AMI v2: more data, SpecAugment, early stopping, validation/test split
+docs/model_card_ami.md                    HF model card text for whisper-small-ami (v1)
+docs/model_card_ami_v2.md                 HF model card text for whisper-small-ami-v2
 kaggle/, scripts/kaggle_push.sh           Kaggle CLI metadata + push script for the AMI run
 deploy/                                   FastAPI + faster-whisper service (Dockerfile included)
 ```
@@ -36,7 +38,31 @@ Takeaways:
 
 Test run: 1,000 steps, batch 16, fp16, one T4, about 47 minutes.
 
-### AMI meeting speech (Whisper small, run on Dec 15, 2026)
+## AMI meeting speech results
+
+Whisper small fine-tuned on English meeting speech from [AMI](https://huggingface.co/datasets/edinburghcstr/ami) (`ihm`, headset mics).
+Model: [`saswattulo/whisper-small-ami-v2`](https://huggingface.co/saswattulo/whisper-small-ami-v2).
+
+**v2 on the held-out AMI test split (2,000 samples, same samples for both models):**
+
+| Model | WER raw | WER normalized | Test loss |
+|---|---|---|---|
+| `openai/whisper-small` (zero-shot) | 44.92 | 22.36 | 1.59 |
+| **whisper-small-ami-v2** (best checkpoint on validation) | **12.09** | **12.02** | **0.228** |
+
+Normalized WER drops 46% relative (22.36 → 12.02); raw WER drops 73% (most of the raw gap is output style: the base model writes cased,
+punctuated text, the AMI references are lowercase). The best validation normalized WER was 8.54, but that split chose the checkpoint,
+so the test numbers above are the ones to quote.
+
+Run: 20 of 42 train shards, LR 5e-6, SpecAugment, early stopping (patience 2) which ended training at step 2,000 of a 6,000 step budget.
+
+v1 (5 shards, 1,600 steps) scored 12.7 raw / 12.8 normalized, but on a validation set that also picked its checkpoint and with a
+different zero-shot baseline (48.69 / 24.46), so it is not directly comparable to v2. The Hugging Face model card text is in
+[docs/model_card_ami_v2.md](docs/model_card_ami_v2.md).
+
+### AMI v1 (first run, Dec 15, 2026)
+
+The v1 card text is in [docs/model_card_ami.md](docs/model_card_ami.md); v2 above supersedes it.
 
 Harder, conversational English: `edinburghcstr/ami`, `ihm` (headset mics), 5 of 42 train shards (about 13k clips), labels
 lowercased. 1,600 steps (about 2 epochs), batch 16, fp16, one Kaggle T4, **1 h 09 min** of training.
@@ -65,7 +91,7 @@ Caveats:
 - `ihm` is headset audio; far-field (`sdm`) will be worse.
 - AMI numbers and FLEURS numbers use different data and are not comparable.
 
-Model: [`saswattulo/whisper-small-ami`](https://huggingface.co/saswattulo/whisper-small-ami). Model card text: [docs/model_card_ami.md](docs/model_card_ami.md).
+Model: [`saswattulo/whisper-small-ami`](https://huggingface.co/saswattulo/whisper-small-ami).
 
 ## 1. Fine-tune on Kaggle
 
@@ -103,6 +129,17 @@ Run and monitor (this is how the AMI run above was launched):
 kaggle kernels status saswattulo/whisper-small-ami         # queued / running / complete / error
 kaggle kernels output saswattulo/whisper-small-ami -p ./kaggle_output   # download logs and outputs
 ```
+
+### AMI v2
+
+`./scripts/kaggle_push.sh v2` pushes `notebooks/whisper_finetune_ami_v2.ipynb` as its own kernel `saswattulo/whisper-small-ami-v2`
+(metadata in `kaggle/kernel-metadata-v2.json`) and pushes the model to `saswattulo/whisper-small-ami-v2`. v1 is left untouched.
+Changes vs v1: 20 of 42 train shards (on-the-fly features), LR 5e-6 + weight decay, SpecAugment, early stopping (patience 2 on
+normalized WER), best checkpoint chosen on the AMI **validation** split, and the final WER reported once on the AMI **test** split
+(2,000 samples), next to the zero-shot baseline on the same samples. Results are written to `results_v2.json`. The v1 numbers
+(12.80 normalized) were measured on the split also used for checkpoint selection, so compare to the v2 test numbers with that in mind.
+v2 results are in [AMI meeting speech results](#ami-meeting-speech-results).
+Status/output: `kaggle kernels status saswattulo/whisper-small-ami-v2`.
 
 Caveat: the metadata only says `enable_gpu: true`. Kaggle picks the accelerator type, so for T4 x2 you may need to open the kernel
 in the UI (**Settings → Accelerator**) and choose it, then **Save & Run All**. Check the Secret is attached there too.

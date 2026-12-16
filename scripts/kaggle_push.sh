@@ -1,12 +1,20 @@
 #!/usr/bin/env bash
-# Push notebooks/whisper_finetune_ami.ipynb to Kaggle and start a run.
+# Push an AMI notebook to Kaggle and start a run.
+#   scripts/kaggle_push.sh        -> v1: notebooks/whisper_finetune_ami.ipynb    (kernel saswattulo/whisper-small-ami)
+#   scripts/kaggle_push.sh v2     -> v2: notebooks/whisper_finetune_ami_v2.ipynb (kernel saswattulo/whisper-small-ami-v2)
 # Needs the Kaggle CLI (pip install kaggle) and ~/.kaggle/kaggle.json (or KAGGLE_API_TOKEN).
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
+case "${1:-v1}" in
+  v1) meta="kernel-metadata.json";    nb="whisper_finetune_ami.ipynb";    kernel="saswattulo/whisper-small-ami" ;;
+  v2) meta="kernel-metadata-v2.json"; nb="whisper_finetune_ami_v2.ipynb"; kernel="saswattulo/whisper-small-ami-v2" ;;
+  *) echo "usage: $0 [v1|v2]" >&2; exit 2 ;;
+esac
 command -v kaggle >/dev/null || { echo "kaggle CLI not found: pip install kaggle" >&2; exit 1; }
 stage="$(mktemp -d)"; trap 'rm -rf "$stage"' EXIT
-cp "$root/kaggle/kernel-metadata.json" "$root/notebooks/whisper_finetune_ami.ipynb" "$stage/"
+cp "$root/kaggle/$meta" "$stage/kernel-metadata.json"   # Kaggle requires this exact file name
+cp "$root/notebooks/$nb" "$stage/"
 kaggle kernels push -p "$stage"
 echo
-echo "Status: kaggle kernels status saswattulo/whisper-small-ami"
-echo "Output: kaggle kernels output saswattulo/whisper-small-ami -p ./kaggle_output"
+echo "Status: kaggle kernels status $kernel"
+echo "Output: kaggle kernels output $kernel -p ./kaggle_output"
