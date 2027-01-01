@@ -119,6 +119,8 @@ Training on one Kaggle T4: 4,000 steps, about 50 min, 2.8 GB peak GPU memory, 0.
 | whisper-tiny zero-shot | 49.85 | 30.59 |
 | whisper-tiny + LoRA | 18.94 | 19.46 |
 
+Full-data run (all 42 `ihm` train shards, 7,500 of 8,000 steps, best step 6,000, 85 min on a T4): test normalized WER **18.62** (raw 18.87), against 19.46 for the 20-shard run. Quantized files load for `q8_0`, `q5_0`, `q4_0`; `q4_k`/`q5_k` are flagged unloadable by the notebook. The CPU numbers below were measured on the 20-shard model.
+
 Hallucination probe (50 digital-silence + 50 noise clips, 500 test clips): both models write something for 100% of silence/noise clips. Zero-shot writes "you"; the LoRA model writes AMI-style backchannels ("mm-hmm"), so it is not fixed and a VAD in front is still needed. Length ratio (output/reference words): 0.95 zero-shot, 1.02 LoRA; repetition loops 0% vs 0.2%.
 
 CPU benchmark, 4 cores, 4 threads, beam 5, 100 AMI test clips (217 s of audio), same clips for all rows. RTF excludes model load. One run each, so differences of a few points in WER or 20% in RTF are noise:
