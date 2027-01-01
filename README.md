@@ -109,8 +109,30 @@ Goal: a ~40 MB, CPU-only, domain-adapted model, to compare with Whisper small + 
 
 - `notebooks/whisper_tiny_lora_ami_edge.ipynb` (run with `scripts/kaggle_push.sh edge`): `openai/whisper-tiny`, LoRA (r=16, q/v) on AMI `ihm`, early stopping on validation WER, one-time test evaluation vs the zero-shot baseline, **hallucination checks** (silence/noise clips, output/reference length ratio, repetition loops), adapter merge, GGML conversion and quantization (`q4_k`, `q5_k`, `q4_0`, `q5_0`, `q8_0`). It records GPU, wall time and peak GPU memory in `results_edge_tiny.json`.
 - `scripts/benchmark_ggml.py`: CPU RTF, peak memory, size and WER of the quantized files with `whisper-cli`, on the same AMI clips as `benchmark_inference.py` (use the same `--threads` and `--n-clips` for a fair comparison).
-- Caveat: Whisper tiny has `d_model = 384`, not a multiple of 256, so ggml k-quants (`q4_k`, `q5_k`) may be refused. The notebook tries each type and reports which worked; `q4_0`/`q5_0` are the fallback. whisper.cpp has no mixed `Q4_K_M`.
-- Status: the notebook and scripts are written but **not yet run**, so there are no results here yet.
+- whisper.cpp has no mixed `Q4_K_M`; see the k-quant note below.
+**Results** (raw data in `benchmarks/edge_tiny_ami.json`)
+
+Training on one Kaggle T4: 4,000 steps, about 50 min, 2.8 GB peak GPU memory, 0.6% of parameters trained (LoRA r=16, alpha=16, q/v). Best validation normalized WER 14.8. Test split, 2,000 samples, same samples for both:
+
+| Model | Test WER raw | Test WER normalized |
+|---|---|---|
+| whisper-tiny zero-shot | 49.85 | 30.59 |
+| whisper-tiny + LoRA | 18.94 | 19.46 |
+
+Hallucination probe (50 digital-silence + 50 noise clips, 500 test clips): both models write something for 100% of silence/noise clips. Zero-shot writes "you"; the LoRA model writes AMI-style backchannels ("mm-hmm"), so it is not fixed and a VAD in front is still needed. Length ratio (output/reference words): 0.95 zero-shot, 1.02 LoRA; repetition loops 0% vs 0.2%.
+
+CPU benchmark, 4 cores, 4 threads, beam 5, 100 AMI test clips (217 s of audio), same clips for all rows. RTF excludes model load. One run each, so differences of a few points in WER or 20% in RTF are noise:
+
+| Model | Size | Peak RSS | RTF | WER normalized |
+|---|---|---|---|---|
+| Whisper small (full fine-tune v2), CT2 int8 | not measured | 987 MB | 0.53 | 16.55 |
+| Tiny + LoRA, GGML fp16 | 74 MiB | 173 MB | 0.14 | 23.98 |
+| Tiny + LoRA, GGML q8_0 | 41.5 MiB | 141 MB | 0.11 | 24.40 |
+| Tiny + LoRA, GGML q5_0 | 28.5 MiB | 126 MB | 0.21 | 25.25 |
+| Tiny + LoRA, GGML q4_0 | 24.1 MiB | 122 MB | 0.12 | 31.56 |
+| Tiny + LoRA, GGML q4_k | 24.1 MiB | | | **file does not load** |
+
+Takeaways: the ~40 MB class costs about 7.5 WER points against Whisper small, in exchange for about 5x lower RTF and 7x less memory. `q8_0` is free, `q5_0` costs about 1 point, `q4_0` costs about 7 points. The k-quants (`q4_k`, `q5_k`) produce a file but whisper.cpp cannot load it (tensor width 384 is not a multiple of 256), so `q4_k` is not an option for Whisper tiny. The notebook now loads every quantized file to catch this.
 
 ## 1. Fine-tune on Kaggle
 

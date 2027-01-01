@@ -21,7 +21,7 @@ from benchmark_inference import prepare_data, wer   # same data + scoring as the
 def run_model(cli, model, clips, threads):
     lat, hyps, audio = [], [], 0.0
     for c in clips:
-        p = subprocess.run([cli, "-m", model, "-f", c["path"], "-l", "en", "-nt", "-np", "-t", str(threads)],
+        p = subprocess.run([cli, "-m", model, "-f", c["path"], "-l", "en", "-nt", "-t", str(threads)],
                            capture_output=True, text=True)
         if p.returncode:
             raise RuntimeError(p.stderr[-300:])
