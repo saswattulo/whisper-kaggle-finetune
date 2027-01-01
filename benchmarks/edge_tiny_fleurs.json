@@ -1,0 +1,251 @@
+{
+ "fleurs_ggml_base_run": [
+  {
+   "model": "ggml-tiny.bin",
+   "size_mib": 74.1,
+   "n": 300,
+   "audio_s": 2892,
+   "wer_raw": 30.08,
+   "wer_normalized": 13.15,
+   "rtf_incl_load": 0.078,
+   "examples": [
+    [
+     "however due to the slow communication channels styles in the west could lag behind by 25 to 30 year",
+     "However, due to the slow communication channels, styles in the West could lag behind by 25 to 30 years."
+    ],
+    [
+     "all nouns alongside the word sie for you always begin with a capital letter even in the middle of a sentence",
+     "All now is alongside the world's safe for you, always begin with a capital letter, even in the middle of a sentence."
+    ],
+    [
+     "to the north and within easy reach is the romantic and fascinating town of sintra and which was made famous to foreigners after a glowing account of its splendours recorded by lord byron",
+     "To the north and with an easy reach as a romantic and fascinating town of Sintra, which was made famous, to foreigners after a glowing account of its splendrous recorded by Lord Byron."
+    ]
+   ]
+  },
+  {
+   "model": "ggml-tiny-ami-q8_0.bin",
+   "size_mib": 41.5,
+   "n": 300,
+   "audio_s": 2892,
+   "wer_raw": 25.17,
+   "wer_normalized": 22.84,
+   "rtf_incl_load": 0.069,
+   "examples": [
+    [
+     "however due to the slow communication channels styles in the west could lag behind by 25 to 30 year",
+     "however due to the slow communication channels styles in the west could lag behind by twenty five to thirty years"
+    ],
+    [
+     "all nouns alongside the word sie for you always begin with a capital letter even in the middle of a sentence",
+     "all nouns alongside the world say for you always begin with a capital letter even in the middle of a sentence"
+    ],
+    [
+     "to the north and within easy reach is the romantic and fascinating town of sintra and which was made famous to foreigners after a glowing account of its splendours recorded by lord byron",
+     "to the north and within easy reach is a romantic and fascinating town of centra in which was made famous to foreigners after a glowing account of the splenters recorded by lord biron"
+    ]
+   ]
+  },
+  {
+   "model": "ggml-tiny-ami-q5_0.bin",
+   "size_mib": 28.5,
+   "n": 300,
+   "audio_s": 2892,
+   "wer_raw": 26.03,
+   "wer_normalized": 23.47,
+   "rtf_incl_load": 0.083,
+   "examples": [
+    [
+     "however due to the slow communication channels styles in the west could lag behind by 25 to 30 year",
+     "however due to the slow communication channels styles in the west could lag behind by twenty five to thirty years"
+    ],
+    [
+     "all nouns alongside the word sie for you always begin with a capital letter even in the middle of a sentence",
+     "all nouns alongside the world say for you always begin with a capital letter even the middle of a sentence"
+    ],
+    [
+     "to the north and within easy reach is the romantic and fascinating town of sintra and which was made famous to foreigners after a glowing account of its splendours recorded by lord byron",
+     "to the north and within easy reach is a romantic impersonating town of centra and which was made famous to foreigners after a glowing account of the splenter is recorded by lord biron"
+    ]
+   ]
+  }
+ ],
+ "fleurs_ggml_stock": [
+  {
+   "model": "ggml-tiny-q5_1.bin",
+   "size_mib": 30.7,
+   "n": 300,
+   "audio_s": 2892,
+   "wer_raw": 31.79,
+   "wer_normalized": 15.03,
+   "rtf_incl_load": 0.097,
+   "examples": [
+    [
+     "however due to the slow communication channels styles in the west could lag behind by 25 to 30 year",
+     "However, due to the slow communication channels, styles in the West could lag behind by 25 to 30 years."
+    ],
+    [
+     "all nouns alongside the word sie for you always begin with a capital letter even in the middle of a sentence",
+     "All nouns alongside the world say for you, always begin with a capital letter, even the middle of a sentence."
+    ],
+    [
+     "to the north and within easy reach is the romantic and fascinating town of sintra and which was made famous to foreigners after a glowing account of its splendours recorded by lord byron",
+     "To the north and with an easy reach is a romantic and fascinating town of Sinatra and which was made famous to foreigners after a glowing account of the splendrous recorded by Lord Byron."
+    ]
+   ]
+  },
+  {
+   "model": "ggml-base-q5_1.bin",
+   "size_mib": 56.9,
+   "n": 300,
+   "audio_s": 2892,
+   "wer_raw": 27.55,
+   "wer_normalized": 9.66,
+   "rtf_incl_load": 0.166,
+   "examples": [
+    [
+     "however due to the slow communication channels styles in the west could lag behind by 25 to 30 year",
+     "However, due to the slow communication channels, styles in the West could lag behind by 25 to 30 years."
+    ],
+    [
+     "all nouns alongside the word sie for you always begin with a capital letter even in the middle of a sentence",
+     "All nouns alongside the world say for you always begin with a capital letter, even the middle of a sentence."
+    ],
+    [
+     "to the north and within easy reach is the romantic and fascinating town of sintra and which was made famous to foreigners after a glowing account of its splendours recorded by lord byron",
+     "To the north and with an easy reach is a romantic and fascinating town of Syntra, in which was made famous, to foreigners after a glowing account of its splendorous recorded by Lord Byron."
+    ]
+   ]
+  }
+ ],
+ "kaggle_mixed_v2": {
+  "run": {
+   "gpu": "Tesla T4",
+   "train_wall_seconds": 1585,
+   "peak_gpu_mem_gb": 2.54,
+   "steps": 1500,
+   "best_step": 500,
+   "best_val_wer_normalized": 16.341296928327644
+  },
+  "lora_test": {
+   "ami": {
+    "test_loss": 0.4070790708065033,
+    "test_wer": 24.596176906256613,
+    "test_wer_normalized": 24.308086944781962
+   },
+   "fleurs": {
+    "test_loss": 0.5348193645477295,
+    "test_wer": 17.812325711098715,
+    "test_wer_normalized": 16.823392133983113
+   }
+  },
+  "baseline_test": {
+   "ami": {
+    "test_loss": 1.6926393508911133,
+    "test_wer": 49.84834591239331,
+    "test_wer_normalized": 30.592682597542865
+   },
+   "fleurs": {
+    "test_loss": 0.9668624401092529,
+    "test_wer": 31.455660903513667,
+    "test_wer_normalized": 14.427894845219303
+   }
+  },
+  "hallucination": {
+   "zero_shot": {
+    "silence_nonempty_pct": 100.0,
+    "noise_nonempty_pct": 100.0,
+    "length_ratio_mean": 0.9518365220132002,
+    "length_ratio_p95": 1.3333333333333333,
+    "repetition_loops_pct": 0.0,
+    "examples_noise": [
+     " you",
+     " you",
+     " you"
+    ]
+   },
+   "lora": {
+    "silence_nonempty_pct": 100.0,
+    "noise_nonempty_pct": 100.0,
+    "length_ratio_mean": 1.0513501873179927,
+    "length_ratio_p95": 1.3333333333333333,
+    "repetition_loops_pct": 0.2,
+    "examples_noise": [
+     "mm",
+     "you",
+     "mm"
+    ]
+   }
+  },
+  "ggml_sizes_mib": {
+   "fp16": 74.1,
+   "q5_0": 28.5,
+   "q8_0": 41.5
+  }
+ },
+ "kaggle_mixed_v1": {
+  "run": {
+   "gpu": "Tesla T4",
+   "train_wall_seconds": 2177,
+   "peak_gpu_mem_gb": 2.54,
+   "steps": 2000,
+   "best_step": 500,
+   "best_val_wer_normalized": 20.273037542662117
+  },
+  "lora_test": {
+   "ami": {
+    "test_loss": 0.47775039076805115,
+    "test_wer": 32.08718346617761,
+    "test_wer_normalized": 31.652490886998784
+   },
+   "fleurs": {
+    "test_loss": 0.6283429265022278,
+    "test_wer": 21.56302286670385,
+    "test_wer_normalized": 20.83876724552131
+   }
+  },
+  "baseline_test": {
+   "ami": {
+    "test_loss": 1.6926393508911133,
+    "test_wer": 49.84834591239331,
+    "test_wer_normalized": 30.592682597542865
+   },
+   "fleurs": {
+    "test_loss": 0.9668624401092529,
+    "test_wer": 31.455660903513667,
+    "test_wer_normalized": 14.427894845219303
+   }
+  },
+  "hallucination": {
+   "zero_shot": {
+    "silence_nonempty_pct": 100.0,
+    "noise_nonempty_pct": 100.0,
+    "length_ratio_mean": 0.9518365220132002,
+    "length_ratio_p95": 1.3333333333333333,
+    "repetition_loops_pct": 0.0,
+    "examples_noise": [
+     " you",
+     " you",
+     " you"
+    ]
+   },
+   "lora": {
+    "silence_nonempty_pct": 100.0,
+    "noise_nonempty_pct": 100.0,
+    "length_ratio_mean": 1.1421447466026284,
+    "length_ratio_p95": 1.3580357142857136,
+    "repetition_loops_pct": 0.4,
+    "examples_noise": [
+     "mm",
+     "mm",
+     "mm"
+    ]
+   }
+  },
+  "ggml_sizes_mib": {
+   "fp16": 74.1,
+   "q5_0": 28.5,
+   "q8_0": 41.5
+  }
+ }
+}

@@ -155,6 +155,18 @@ Findings on the VAD and hallucination (single runs, one 106 s AMI recording with
 - On already-cut short clips the VAD hurts (WER 24.4 to 31-34 on the 100-clip set), as it trims the edges of very short segments. Use it for long recordings, not pre-segmented clips.
 - Browser: whisper.cpp also builds to WebAssembly and reads these same GGML files, so `q5_0` (28.5 MiB) or `q8_0` can be tried there later without re-exporting. A WASM demo is not built yet.
 
+### FLEURS accuracy of the edge models (en_us test, first 300 clips, CPU, normalized WER)
+
+| Model | Size | WER normalized |
+|---|---|---|
+| Whisper base, stock, GGML q5_1 | 56.9 MiB | 9.66 |
+| Whisper tiny, stock, GGML fp16 | 74.1 MiB | 13.15 |
+| Whisper tiny, stock, GGML q5_1 | 30.7 MiB | 15.03 |
+| Tiny + LoRA on FLEURS + AMI (lr 3e-4), GPU eval on full FLEURS test | 28-41 MiB | 16.82 (zero-shot tiny on the same set: 14.43) |
+| Tiny + LoRA on AMI only, GGML q8_0 / q5_0 | 41.5 / 28.5 MiB | 22.84 / 23.47 |
+
+AMI-only fine-tuning makes tiny forget read speech. Mixing in FLEURS train helps (22.8 to 16.8) but does not beat zero-shot tiny: the best validation score came at step 500 both times, then it overfits the small FLEURS train set (lr 1e-3 was worse still: FLEURS 20.84, AMI 31.65). The mixed model scores AMI 24.31 (AMI-only: 18.62, zero-shot 30.59). Fine-tuning tiny on FLEURS alone does not improve FLEURS; for general read-speech accuracy the lever is a larger stock model (base q5_1 is 9.66 at 57 MiB, about 2x the size), or much more varied training data. Scripts: `scripts/benchmark_fleurs_ggml.py`.
+
 ## 1. Fine-tune on Kaggle
 
 1. Create a new Kaggle notebook and **File → Import Notebook** → upload `notebooks/whisper_finetune_kaggle.ipynb`.
