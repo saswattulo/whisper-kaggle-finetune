@@ -167,6 +167,19 @@ Findings on the VAD and hallucination (single runs, one 106 s AMI recording with
 
 AMI-only fine-tuning makes tiny forget read speech. Mixing in FLEURS train helps (22.8 to 16.8) but does not beat zero-shot tiny: the best validation score came at step 500 both times, then it overfits the small FLEURS train set (lr 1e-3 was worse still: FLEURS 20.84, AMI 31.65). The mixed model scores AMI 24.31 (AMI-only: 18.62, zero-shot 30.59). Fine-tuning tiny on FLEURS alone does not improve FLEURS; for general read-speech accuracy the lever is a larger stock model (base q5_1 is 9.66 at 57 MiB, about 2x the size), or much more varied training data. Scripts: `scripts/benchmark_fleurs_ggml.py`.
 
+### TinyASR vs Whisper on the same clips
+
+Telegram's TinyASR (English pack `en-es-it-pt`, 35.2 MiB INT4, plus a 2.1 MiB VAD, Rust runtime, `en` forced) scored with `scripts/benchmark_tinyasr.py` on the same 300 FLEURS en_us test clips and 100 AMI ihm test clips as the Whisper rows, same normalizer, 4 cores, 4 threads. RTF is decode time only; Whisper RTF is from `whisper-cli` without model load, where very short clips are padded to 30 s (penalizes Whisper on the AMI clips).
+
+| Model | Size | FLEURS WER | AMI WER | RTF (AMI clips) | Peak RSS |
+|---|---|---|---|---|---|
+| TinyASR en-es-it-pt (INT4) | 35 + 2 MiB | 9.90 | 29.03 | 0.028 | ~90-125 MB |
+| Whisper base stock q5_1 | 57 MiB | **9.66** | 31.84 | 0.53 | 194 MB |
+| Whisper tiny stock q5_1 | 31 MiB | 15.03 | 34.22 | 0.27 | 128 MB |
+| Whisper tiny + LoRA AMI (ours) q8_0 | 41.5 MiB | 22.84 | **24.4** | 0.11-0.20 | 141 MB |
+
+On read English (FLEURS) stock Whisper base q5_1 and TinyASR are tied (9.66 vs 9.90, 300 clips, so the gap is noise). TinyASR is smaller (37 vs 57 MiB) and about 10-20x faster on CPU. On AMI meetings our AMI-tuned tiny is best (24.4); TinyASR is 3 points better than stock base. TinyASR's own README reports 7.8 WER on FLEURS English; that is a different subset and scoring, so not comparable to these numbers.
+
 ## 1. Fine-tune on Kaggle
 
 1. Create a new Kaggle notebook and **File → Import Notebook** → upload `notebooks/whisper_finetune_kaggle.ipynb`.
