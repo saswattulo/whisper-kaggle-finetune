@@ -134,6 +134,25 @@ CPU benchmark, 4 cores, 4 threads, beam 5, 100 AMI test clips (217 s of audio), 
 
 Takeaways: the ~40 MB class costs about 7.5 WER points against Whisper small, in exchange for about 5x lower RTF and 7x less memory. `q8_0` is free, `q5_0` costs about 1 point, `q4_0` costs about 7 points. The k-quants (`q4_k`, `q5_k`) produce a file but whisper.cpp cannot load it (tensor width 384 is not a multiple of 256), so `q4_k` is not an option for Whisper tiny. The notebook now loads every quantized file to catch this.
 
+**Using it (CPU, with VAD)**
+
+The quantized files (`q8_0`, `q5_0`) are in the private Hub repo `saswattulo/whisper-tiny-ami-lora` under `ggml/`, next to the merged model and the LoRA adapter.
+
+```bash
+# build whisper.cpp PORTABLY: a -march=native build crashed with "illegal instruction" (AVX512/AMX) on our cloud CPU
+cmake -B build -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=OFF -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON
+cmake --build build -j --target whisper-cli
+sh models/download-vad-model.sh silero-v5.1.2 .
+python scripts/edge_transcribe.py meeting.mp3 --cli build/bin/whisper-cli \
+    --model ggml-tiny-ami-q8_0.bin --vad-model ggml-silero-v5.1.2.bin
+```
+
+Findings on the VAD and hallucination (single runs, one 106 s AMI recording with 13 s of speech; numbers are for orientation):
+- The HF hallucination probe above overstates the problem for deployment: whisper.cpp's default thresholds already return empty text for digital silence and noise (0/20 silence and 0/20 noise clips produced text, with and without VAD).
+- On a long recording with gaps, though, the plain model invents text in the silent stretches ("uh-huh" repeated every 30 s) and takes RTF 0.111. With `--vad` the same file gives RTF 0.012 (about 9x faster) and only the real speech.
+- On already-cut short clips the VAD hurts (WER 24.4 to 31-34 on the 100-clip set), as it trims the edges of very short segments. Use it for long recordings, not pre-segmented clips.
+- Browser: whisper.cpp also builds to WebAssembly and reads these same GGML files, so `q5_0` (28.5 MiB) or `q8_0` can be tried there later without re-exporting. A WASM demo is not built yet.
+
 ## 1. Fine-tune on Kaggle
 
 1. Create a new Kaggle notebook and **File → Import Notebook** → upload `notebooks/whisper_finetune_kaggle.ipynb`.

@@ -144,5 +144,79 @@
    }
   ],
   "long": []
+ },
+ "ggml_cpu_portable_build": {
+  "env": {
+   "cpu": "x86_64",
+   "cores": 4,
+   "clips": 100
+  },
+  "results": [
+   {
+    "model": "ggml-tiny-ami-q8_0.bin",
+    "size_mib": 41.5,
+    "threads": 4,
+    "vad": false,
+    "n": 100,
+    "audio_seconds": 217.2,
+    "processing_seconds": 43.2,
+    "rtf": 0.1991,
+    "latency_p50_s": 0.399,
+    "latency_p95_s": 0.639,
+    "wer_normalized": 24.96,
+    "peak_rss_mb": 139
+   },
+   {
+    "model": "ggml-tiny-ami-q5_0.bin",
+    "size_mib": 28.5,
+    "threads": 4,
+    "vad": false,
+    "n": 100,
+    "audio_seconds": 217.2,
+    "processing_seconds": 55.3,
+    "rtf": 0.2544,
+    "latency_p50_s": 0.51,
+    "latency_p95_s": 0.764,
+    "wer_normalized": 24.4,
+    "peak_rss_mb": 126
+   }
+  ]
+ },
+ "ggml_cpu_portable_build_vad_short_clips": {
+  "env": {
+   "cpu": "x86_64",
+   "cores": 4,
+   "clips": 100
+  },
+  "results": [
+   {
+    "model": "ggml-tiny-ami-q8_0.bin",
+    "size_mib": 41.5,
+    "threads": 4,
+    "vad": true,
+    "n": 100,
+    "audio_seconds": 217.2,
+    "processing_seconds": 33.1,
+    "rtf": 0.1526,
+    "latency_p50_s": 0.387,
+    "latency_p95_s": 0.594,
+    "wer_normalized": 33.8,
+    "peak_rss_mb": 142
+   },
+   {
+    "model": "ggml-tiny-ami-q5_0.bin",
+    "size_mib": 28.5,
+    "threads": 4,
+    "vad": true,
+    "n": 100,
+    "audio_seconds": 217.2,
+    "processing_seconds": 42.1,
+    "rtf": 0.1939,
+    "latency_p50_s": 0.503,
+    "latency_p95_s": 0.746,
+    "wer_normalized": 31.14,
+    "peak_rss_mb": 129
+   }
+  ]
  }
 }

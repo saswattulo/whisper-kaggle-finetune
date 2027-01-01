@@ -18,11 +18,13 @@ sys.path.insert(0, str(Path(__file__).parent))
 from benchmark_inference import prepare_data, wer   # same data + scoring as the CT2 benchmark
 
 
-def run_model(cli, model, clips, threads):
+def run_model(cli, model, clips, threads, vad_model=None):
     lat, hyps, audio = [], [], 0.0
     for c in clips:
-        p = subprocess.run([cli, "-m", model, "-f", c["path"], "-l", "en", "-nt", "-t", str(threads)],
-                           capture_output=True, text=True)
+        cmd = [cli, "-m", model, "-f", c["path"], "-l", "en", "-nt", "-t", str(threads)]
+        if vad_model:
+            cmd += ["--vad", "-vm", vad_model]
+        p = subprocess.run(cmd, capture_output=True, text=True)
         if p.returncode:
             raise RuntimeError(p.stderr[-300:])
         load = re.search(r"load time\s*=\s*([\d.]+)\s*ms", p.stderr)
@@ -49,6 +51,7 @@ def main():
     ap.add_argument("--shard", type=int, default=0)
     ap.add_argument("--data-dir", default="bench_data")
     ap.add_argument("--rebuild", action="store_true")
+    ap.add_argument("--vad-model", help="ggml Silero VAD file (whisper.cpp models/download-vad-model.sh silero-v5.1.2): enables --vad")
     ap.add_argument("--out", default="benchmark_ggml_results.json")
     ap.add_argument("--_one")
     args = ap.parse_args()
@@ -56,7 +59,7 @@ def main():
     if args._one:   # subprocess: isolates max RSS (RUSAGE_CHILDREN covers the whisper-cli runs) per model
         cfg = json.loads(args._one)
         meta = json.loads(Path(cfg["meta"]).read_text())
-        out = run_model(cfg["cli"], cfg["model"], meta["clips"], cfg["threads"])
+        out = run_model(cfg["cli"], cfg["model"], meta["clips"], cfg["threads"], cfg.get("vad_model"))
         out["peak_rss_mb"] = round(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss / 1024)
         print(json.dumps(out)); return
 
@@ -64,10 +67,10 @@ def main():
     meta_path = str(Path(args.data_dir) / "meta.json")
     rows = []
     for m in args.models:
-        cfg = {"cli": args.cli, "model": m, "threads": args.threads, "meta": meta_path}
+        cfg = {"cli": args.cli, "model": m, "threads": args.threads, "meta": meta_path, "vad_model": args.vad_model}
         p = subprocess.run([sys.executable, __file__, "--cli", args.cli, "--models", m, "--_one", json.dumps(cfg)],
                            capture_output=True, text=True)
-        row = {"model": os.path.basename(m), "size_mib": round(os.path.getsize(m) / 2**20, 1), "threads": args.threads}
+        row = {"model": os.path.basename(m), "size_mib": round(os.path.getsize(m) / 2**20, 1), "threads": args.threads, "vad": bool(args.vad_model)}
         row.update(json.loads(p.stdout.strip().splitlines()[-1]) if p.returncode == 0 else {"error": p.stderr[-300:]})
         rows.append(row); print(json.dumps(row))
     env = {"cpu": platform.processor() or platform.machine(), "cores": os.cpu_count(), "clips": len(meta["clips"])}
