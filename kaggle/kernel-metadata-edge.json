@@ -1,0 +1,13 @@
+{
+  "id": "saswattulo/whisper-tiny-lora-ami-edge",
+  "title": "whisper-tiny-lora-ami-edge",
+  "code_file": "whisper_tiny_lora_ami_edge.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "dataset_sources": [],
+  "competition_sources": [],
+  "kernel_sources": []
+}

@@ -103,6 +103,15 @@ Takeaways:
 
 To use this in the API: `deploy/app.py` already uses int8 and VAD. For long files, wrap the model in `faster_whisper.BatchedInferencePipeline` and call `transcribe(..., batch_size=8, vad_filter=True)`.
 
+## Edge model: Whisper tiny + LoRA + GGML 4-bit (whisper.cpp)
+
+Goal: a ~40 MB, CPU-only, domain-adapted model, to compare with Whisper small + CTranslate2 int8 (about 2x-4x larger). Not a streaming model; it is an offline one.
+
+- `notebooks/whisper_tiny_lora_ami_edge.ipynb` (run with `scripts/kaggle_push.sh edge`): `openai/whisper-tiny`, LoRA (r=16, q/v) on AMI `ihm`, early stopping on validation WER, one-time test evaluation vs the zero-shot baseline, **hallucination checks** (silence/noise clips, output/reference length ratio, repetition loops), adapter merge, GGML conversion and quantization (`q4_k`, `q5_k`, `q4_0`, `q5_0`, `q8_0`). It records GPU, wall time and peak GPU memory in `results_edge_tiny.json`.
+- `scripts/benchmark_ggml.py`: CPU RTF, peak memory, size and WER of the quantized files with `whisper-cli`, on the same AMI clips as `benchmark_inference.py` (use the same `--threads` and `--n-clips` for a fair comparison).
+- Caveat: Whisper tiny has `d_model = 384`, not a multiple of 256, so ggml k-quants (`q4_k`, `q5_k`) may be refused. The notebook tries each type and reports which worked; `q4_0`/`q5_0` are the fallback. whisper.cpp has no mixed `Q4_K_M`.
+- Status: the notebook and scripts are written but **not yet run**, so there are no results here yet.
+
 ## 1. Fine-tune on Kaggle
 
 1. Create a new Kaggle notebook and **File → Import Notebook** → upload `notebooks/whisper_finetune_kaggle.ipynb`.

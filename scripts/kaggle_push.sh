@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Push an AMI notebook to Kaggle and start a run.
 #   scripts/kaggle_push.sh        -> v1: notebooks/whisper_finetune_ami.ipynb    (kernel saswattulo/whisper-small-ami)
+#   scripts/kaggle_push.sh edge   -> edge: notebooks/whisper_tiny_lora_ami_edge.ipynb (kernel saswattulo/whisper-tiny-lora-ami-edge)
 #   scripts/kaggle_push.sh v2     -> v2: notebooks/whisper_finetune_ami_v2.ipynb (kernel saswattulo/whisper-small-ami-v2)
 # Needs the Kaggle CLI (pip install kaggle) and ~/.kaggle/kaggle.json (or KAGGLE_API_TOKEN).
 set -euo pipefail
@@ -8,7 +9,8 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 case "${1:-v1}" in
   v1) meta="kernel-metadata.json";    nb="whisper_finetune_ami.ipynb";    kernel="saswattulo/whisper-small-ami" ;;
   v2) meta="kernel-metadata-v2.json"; nb="whisper_finetune_ami_v2.ipynb"; kernel="saswattulo/whisper-small-ami-v2" ;;
-  *) echo "usage: $0 [v1|v2]" >&2; exit 2 ;;
+  edge) meta="kernel-metadata-edge.json"; nb="whisper_tiny_lora_ami_edge.ipynb"; kernel="saswattulo/whisper-tiny-lora-ami-edge" ;;
+  *) echo "usage: $0 [v1|v2|edge]" >&2; exit 2 ;;
 esac
 command -v kaggle >/dev/null || { echo "kaggle CLI not found: pip install kaggle" >&2; exit 1; }
 stage="$(mktemp -d)"; trap 'rm -rf "$stage"' EXIT
