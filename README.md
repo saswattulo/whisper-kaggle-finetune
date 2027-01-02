@@ -159,11 +159,14 @@ Findings on the VAD and hallucination (single runs, one 106 s AMI recording with
 
 | Model | Size | WER normalized |
 |---|---|---|
+| Whisper small, stock, GGML q5_1 | 181 MiB | **6.65** |
 | Whisper base, stock, GGML q5_1 | 56.9 MiB | 9.66 |
+| TinyASR English pack (INT4) | 35 MiB | 9.90 |
 | Whisper tiny, stock, GGML fp16 | 74.1 MiB | 13.15 |
 | Whisper tiny, stock, GGML q5_1 | 30.7 MiB | 15.03 |
+| Tiny + LoRA on AMI, 42 shards, GGML q8_0 / q5_0 | 41.5 / 28.5 MiB | 22.91 / 23.84 |
+| Tiny + LoRA on AMI, 20 shards, GGML q8_0 / q5_0 | 41.5 / 28.5 MiB | 22.84 / 23.47 |
 | Tiny + LoRA on FLEURS + AMI (lr 3e-4), GPU eval on full FLEURS test | 28-41 MiB | 16.82 (zero-shot tiny on the same set: 14.43) |
-| Tiny + LoRA on AMI only, GGML q8_0 / q5_0 | 41.5 / 28.5 MiB | 22.84 / 23.47 |
 
 AMI-only fine-tuning makes tiny forget read speech. Mixing in FLEURS train helps (22.8 to 16.8) but does not beat zero-shot tiny: the best validation score came at step 500 both times, then it overfits the small FLEURS train set (lr 1e-3 was worse still: FLEURS 20.84, AMI 31.65). The mixed model scores AMI 24.31 (AMI-only: 18.62, zero-shot 30.59). Fine-tuning tiny on FLEURS alone does not improve FLEURS; for general read-speech accuracy the lever is a larger stock model (base q5_1 is 9.66 at 57 MiB, about 2x the size), or much more varied training data. Scripts: `scripts/benchmark_fleurs_ggml.py`.
 

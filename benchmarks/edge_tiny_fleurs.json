@@ -312,5 +312,42 @@
     "peak_rss_mb": 128
    }
   ]
- }
+ },
+ "fleurs_full42_tiny_lora": [
+  {
+   "model": "ggml-tiny-ami-q8_0.bin (42 shards)",
+   "wer_normalized": 22.91,
+   "wer_raw": 25.29
+  },
+  {
+   "model": "ggml-tiny-ami-q5_0.bin (42 shards)",
+   "wer_normalized": 23.84,
+   "wer_raw": 26.31
+  }
+ ],
+ "fleurs_small_q5_1": [
+  {
+   "model": "ggml-small-q5_1.bin",
+   "size_mib": 181.3,
+   "n": 300,
+   "audio_s": 2892,
+   "wer_raw": 26.31,
+   "wer_normalized": 6.65,
+   "rtf_incl_load": 0.579,
+   "examples": [
+    [
+     "however due to the slow communication channels styles in the west could lag behind by 25 to 30 year",
+     "However, due to the slow communication channels, styles in the West could lag behind by 25 to 30 years."
+    ],
+    [
+     "all nouns alongside the word sie for you always begin with a capital letter even in the middle of a sentence",
+     "All nouns alongside the word \"safe\" for you always begin with a capital letter, even in the middle of a sentence."
+    ],
+    [
+     "to the north and within easy reach is the romantic and fascinating town of sintra and which was made famous to foreigners after a glowing account of its splendours recorded by lord byron",
+     "To the north and within easy reach is a romantic and fascinating town of Cintra and which was made famous to foreigners after a glowing account of its splendor is recorded by Lord Byron."
+    ]
+   ]
+  }
+ ]
 }
