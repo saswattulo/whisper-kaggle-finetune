@@ -1,0 +1,222 @@
+{
+ "note": "Kaggle T4 training/eval (results_edge_tiny.json, minus ggml sizes) + 4-core CPU benchmark of 100 AMI ihm test clips (shard 0, seed 0), 4 threads, beam 5",
+ "kaggle": {
+  "run": {
+   "gpu": "Tesla T4",
+   "train_wall_seconds": 2977,
+   "peak_gpu_mem_gb": 2.78,
+   "steps": 4000,
+   "best_step": 3500,
+   "best_val_wer_normalized": 14.811229428848016
+  },
+  "lora_test": {
+   "test_loss": 0.3436334431171417,
+   "test_wer": 18.939126754602526,
+   "test_wer_normalized": 19.461320372620495
+  },
+  "baseline_test": {
+   "test_loss": 1.6926393508911133,
+   "test_wer": 49.84834591239331,
+   "test_wer_normalized": 30.592682597542865
+  },
+  "hallucination": {
+   "zero_shot": {
+    "silence_nonempty_pct": 100.0,
+    "noise_nonempty_pct": 100.0,
+    "length_ratio_mean": 0.9518365220132002,
+    "length_ratio_p95": 1.3333333333333333,
+    "repetition_loops_pct": 0.0,
+    "examples_noise": [
+     " you",
+     " you",
+     " you"
+    ]
+   },
+   "lora": {
+    "silence_nonempty_pct": 100.0,
+    "noise_nonempty_pct": 100.0,
+    "length_ratio_mean": 1.0155015188077197,
+    "length_ratio_p95": 1.2513888888888876,
+    "repetition_loops_pct": 0.2,
+    "examples_noise": [
+     "mm-hmm",
+     "mm",
+     "mm-hmm"
+    ]
+   }
+  }
+ },
+ "ggml_cpu": {
+  "env": {
+   "cpu": "x86_64",
+   "cores": 4,
+   "clips": 100
+  },
+  "results": [
+   {
+    "model": "ggml-tiny-ami-q4_k.bin",
+    "size_mib": 24.1,
+    "threads": 4,
+    "error": " size =     2.73 MB\nwhisper_model_load:          CPU total size =    11.72 MB\nwhisper_model_load: tensor 'encoder.blocks.0.attn.key.weight' has wrong size in model file: got 55368, expected 21233664\nwhisper_init_with_params_no_state: failed to load model\nerror: failed to initialize whisper context\n\n"
+   },
+   {
+    "model": "ggml-tiny-ami-q4_0.bin",
+    "size_mib": 24.1,
+    "threads": 4,
+    "n": 100,
+    "audio_seconds": 217.2,
+    "processing_seconds": 25.4,
+    "rtf": 0.1169,
+    "latency_p50_s": 0.225,
+    "latency_p95_s": 0.447,
+    "wer_normalized": 31.56,
+    "peak_rss_mb": 122
+   },
+   {
+    "model": "ggml-tiny-ami-q5_0.bin",
+    "size_mib": 28.5,
+    "threads": 4,
+    "n": 100,
+    "audio_seconds": 217.2,
+    "processing_seconds": 45.9,
+    "rtf": 0.2116,
+    "latency_p50_s": 0.425,
+    "latency_p95_s": 0.597,
+    "wer_normalized": 25.25,
+    "peak_rss_mb": 126
+   },
+   {
+    "model": "ggml-tiny-ami-q8_0.bin",
+    "size_mib": 41.5,
+    "threads": 4,
+    "n": 100,
+    "audio_seconds": 217.2,
+    "processing_seconds": 23.8,
+    "rtf": 0.1096,
+    "latency_p50_s": 0.212,
+    "latency_p95_s": 0.382,
+    "wer_normalized": 24.4,
+    "peak_rss_mb": 141
+   },
+   {
+    "model": "ggml-model.bin",
+    "size_mib": 74.1,
+    "threads": 4,
+    "n": 100,
+    "audio_seconds": 217.2,
+    "processing_seconds": 30.3,
+    "rtf": 0.1393,
+    "latency_p50_s": 0.272,
+    "latency_p95_s": 0.484,
+    "wer_normalized": 23.98,
+    "peak_rss_mb": 173
+   }
+  ]
+ },
+ "ct2_small_int8_cpu": {
+  "env": {
+   "cpu": "x86_64",
+   "cores": 4,
+   "threads": 4,
+   "faster_whisper": "1.2.1",
+   "ctranslate2": "4.9.5",
+   "model": "saswattulo/whisper-small-ami-v2-ct2",
+   "clips": 100,
+   "clip_audio_s": 217.2,
+   "long_audio_s": 105.9,
+   "long_speech_s": 12.7,
+   "long_source": "EN2002a/MEE073"
+  },
+  "clips": [
+   {
+    "compute_type": "int8",
+    "load_seconds": 8.87,
+    "rss_after_load_mb": 780,
+    "n": 100,
+    "audio_seconds": 217.2,
+    "processing_seconds": 115.5,
+    "rtf": 0.5317,
+    "latency_mean_s": 1.155,
+    "latency_p50_s": 1.074,
+    "latency_p95_s": 1.577,
+    "wer_normalized": 16.55,
+    "peak_rss_mb": 987
+   }
+  ],
+  "long": []
+ },
+ "ggml_cpu_portable_build": {
+  "env": {
+   "cpu": "x86_64",
+   "cores": 4,
+   "clips": 100
+  },
+  "results": [
+   {
+    "model": "ggml-tiny-ami-q8_0.bin",
+    "size_mib": 41.5,
+    "threads": 4,
+    "vad": false,
+    "n": 100,
+    "audio_seconds": 217.2,
+    "processing_seconds": 43.2,
+    "rtf": 0.1991,
+    "latency_p50_s": 0.399,
+    "latency_p95_s": 0.639,
+    "wer_normalized": 24.96,
+    "peak_rss_mb": 139
+   },
+   {
+    "model": "ggml-tiny-ami-q5_0.bin",
+    "size_mib": 28.5,
+    "threads": 4,
+    "vad": false,
+    "n": 100,
+    "audio_seconds": 217.2,
+    "processing_seconds": 55.3,
+    "rtf": 0.2544,
+    "latency_p50_s": 0.51,
+    "latency_p95_s": 0.764,
+    "wer_normalized": 24.4,
+    "peak_rss_mb": 126
+   }
+  ]
+ },
+ "ggml_cpu_portable_build_vad_short_clips": {
+  "env": {
+   "cpu": "x86_64",
+   "cores": 4,
+   "clips": 100
+  },
+  "results": [
+   {
+    "model": "ggml-tiny-ami-q8_0.bin",
+    "size_mib": 41.5,
+    "threads": 4,
+    "vad": true,
+    "n": 100,
+    "audio_seconds": 217.2,
+    "processing_seconds": 33.1,
+    "rtf": 0.1526,
+    "latency_p50_s": 0.387,
+    "latency_p95_s": 0.594,
+    "wer_normalized": 33.8,
+    "peak_rss_mb": 142
+   },
+   {
+    "model": "ggml-tiny-ami-q5_0.bin",
+    "size_mib": 28.5,
+    "threads": 4,
+    "vad": true,
+    "n": 100,
+    "audio_seconds": 217.2,
+    "processing_seconds": 42.1,
+    "rtf": 0.1939,
+    "latency_p50_s": 0.503,
+    "latency_p95_s": 0.746,
+    "wer_normalized": 31.14,
+    "peak_rss_mb": 129
+   }
+  ]
+ }
+}

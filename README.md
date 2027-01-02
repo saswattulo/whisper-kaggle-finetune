@@ -103,6 +103,86 @@ Takeaways:
 
 To use this in the API: `deploy/app.py` already uses int8 and VAD. For long files, wrap the model in `faster_whisper.BatchedInferencePipeline` and call `transcribe(..., batch_size=8, vad_filter=True)`.
 
+## Edge model: Whisper tiny + LoRA + GGML 4-bit (whisper.cpp)
+
+Goal: a ~40 MB, CPU-only, domain-adapted model, to compare with Whisper small + CTranslate2 int8 (about 2x-4x larger). Not a streaming model; it is an offline one.
+
+- `notebooks/whisper_tiny_lora_ami_edge.ipynb` (run with `scripts/kaggle_push.sh edge`): `openai/whisper-tiny`, LoRA (r=16, q/v) on AMI `ihm`, early stopping on validation WER, one-time test evaluation vs the zero-shot baseline, **hallucination checks** (silence/noise clips, output/reference length ratio, repetition loops), adapter merge, GGML conversion and quantization (`q4_k`, `q5_k`, `q4_0`, `q5_0`, `q8_0`). It records GPU, wall time and peak GPU memory in `results_edge_tiny.json`.
+- `scripts/benchmark_ggml.py`: CPU RTF, peak memory, size and WER of the quantized files with `whisper-cli`, on the same AMI clips as `benchmark_inference.py` (use the same `--threads` and `--n-clips` for a fair comparison).
+- whisper.cpp has no mixed `Q4_K_M`; see the k-quant note below.
+**Results** (raw data in `benchmarks/edge_tiny_ami.json`)
+
+Training on one Kaggle T4: 4,000 steps, about 50 min, 2.8 GB peak GPU memory, 0.6% of parameters trained (LoRA r=16, alpha=16, q/v). Best validation normalized WER 14.8. Test split, 2,000 samples, same samples for both:
+
+| Model | Test WER raw | Test WER normalized |
+|---|---|---|
+| whisper-tiny zero-shot | 49.85 | 30.59 |
+| whisper-tiny + LoRA | 18.94 | 19.46 |
+
+Full-data run (all 42 `ihm` train shards, 7,500 of 8,000 steps, best step 6,000, 85 min on a T4): test normalized WER **18.62** (raw 18.87), against 19.46 for the 20-shard run. Quantized files load for `q8_0`, `q5_0`, `q4_0`; `q4_k`/`q5_k` are flagged unloadable by the notebook. The CPU numbers below were measured on the 20-shard model.
+
+Hallucination probe (50 digital-silence + 50 noise clips, 500 test clips): both models write something for 100% of silence/noise clips. Zero-shot writes "you"; the LoRA model writes AMI-style backchannels ("mm-hmm"), so it is not fixed and a VAD in front is still needed. Length ratio (output/reference words): 0.95 zero-shot, 1.02 LoRA; repetition loops 0% vs 0.2%.
+
+CPU benchmark, 4 cores, 4 threads, beam 5, 100 AMI test clips (217 s of audio), same clips for all rows. RTF excludes model load. One run each, so differences of a few points in WER or 20% in RTF are noise:
+
+| Model | Size | Peak RSS | RTF | WER normalized |
+|---|---|---|---|---|
+| Whisper small (full fine-tune v2), CT2 int8 | not measured | 987 MB | 0.53 | 16.55 |
+| Tiny + LoRA, GGML fp16 | 74 MiB | 173 MB | 0.14 | 23.98 |
+| Tiny + LoRA, GGML q8_0 | 41.5 MiB | 141 MB | 0.11 | 24.40 |
+| Tiny + LoRA, GGML q5_0 | 28.5 MiB | 126 MB | 0.21 | 25.25 |
+| Tiny + LoRA, GGML q4_0 | 24.1 MiB | 122 MB | 0.12 | 31.56 |
+| Tiny + LoRA, GGML q4_k | 24.1 MiB | | | **file does not load** |
+
+Takeaways: the ~40 MB class costs about 7.5 WER points against Whisper small, in exchange for about 5x lower RTF and 7x less memory. `q8_0` is free, `q5_0` costs about 1 point, `q4_0` costs about 7 points. The k-quants (`q4_k`, `q5_k`) produce a file but whisper.cpp cannot load it (tensor width 384 is not a multiple of 256), so `q4_k` is not an option for Whisper tiny. The notebook now loads every quantized file to catch this.
+
+**Using it (CPU, with VAD)**
+
+The quantized files (`q8_0`, `q5_0`) are in the private Hub repo `saswattulo/whisper-tiny-ami-lora` under `ggml/`, next to the merged model and the LoRA adapter.
+
+```bash
+# build whisper.cpp PORTABLY: a -march=native build crashed with "illegal instruction" (AVX512/AMX) on our cloud CPU
+cmake -B build -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=OFF -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON
+cmake --build build -j --target whisper-cli
+sh models/download-vad-model.sh silero-v5.1.2 .
+python scripts/edge_transcribe.py meeting.mp3 --cli build/bin/whisper-cli \
+    --model ggml-tiny-ami-q8_0.bin --vad-model ggml-silero-v5.1.2.bin
+```
+
+Findings on the VAD and hallucination (single runs, one 106 s AMI recording with 13 s of speech; numbers are for orientation):
+- The HF hallucination probe above overstates the problem for deployment: whisper.cpp's default thresholds already return empty text for digital silence and noise (0/20 silence and 0/20 noise clips produced text, with and without VAD).
+- On a long recording with gaps, though, the plain model invents text in the silent stretches ("uh-huh" repeated every 30 s) and takes RTF 0.111. With `--vad` the same file gives RTF 0.012 (about 9x faster) and only the real speech.
+- On already-cut short clips the VAD hurts (WER 24.4 to 31-34 on the 100-clip set), as it trims the edges of very short segments. Use it for long recordings, not pre-segmented clips.
+- Browser: whisper.cpp also builds to WebAssembly and reads these same GGML files, so `q5_0` (28.5 MiB) or `q8_0` can be tried there later without re-exporting. A WASM demo is not built yet.
+
+### FLEURS accuracy of the edge models (en_us test, first 300 clips, CPU, normalized WER)
+
+| Model | Size | WER normalized |
+|---|---|---|
+| Whisper small, stock, GGML q5_1 | 181 MiB | **6.65** |
+| Whisper base, stock, GGML q5_1 | 56.9 MiB | 9.66 |
+| TinyASR English pack (INT4) | 35 MiB | 9.90 |
+| Whisper tiny, stock, GGML fp16 | 74.1 MiB | 13.15 |
+| Whisper tiny, stock, GGML q5_1 | 30.7 MiB | 15.03 |
+| Tiny + LoRA on AMI, 42 shards, GGML q8_0 / q5_0 | 41.5 / 28.5 MiB | 22.91 / 23.84 |
+| Tiny + LoRA on AMI, 20 shards, GGML q8_0 / q5_0 | 41.5 / 28.5 MiB | 22.84 / 23.47 |
+| Tiny + LoRA on FLEURS + AMI (lr 3e-4), GPU eval on full FLEURS test | 28-41 MiB | 16.82 (zero-shot tiny on the same set: 14.43) |
+
+AMI-only fine-tuning makes tiny forget read speech. Mixing in FLEURS train helps (22.8 to 16.8) but does not beat zero-shot tiny: the best validation score came at step 500 both times, then it overfits the small FLEURS train set (lr 1e-3 was worse still: FLEURS 20.84, AMI 31.65). The mixed model scores AMI 24.31 (AMI-only: 18.62, zero-shot 30.59). Fine-tuning tiny on FLEURS alone does not improve FLEURS; for general read-speech accuracy the lever is a larger stock model (base q5_1 is 9.66 at 57 MiB, about 2x the size), or much more varied training data. Scripts: `scripts/benchmark_fleurs_ggml.py`.
+
+### TinyASR vs Whisper on the same clips
+
+Telegram's TinyASR (English pack `en-es-it-pt`, 35.2 MiB INT4, plus a 2.1 MiB VAD, Rust runtime, `en` forced) scored with `scripts/benchmark_tinyasr.py` on the same 300 FLEURS en_us test clips and 100 AMI ihm test clips as the Whisper rows, same normalizer, 4 cores, 4 threads. RTF is decode time only; Whisper RTF is from `whisper-cli` without model load, where very short clips are padded to 30 s (penalizes Whisper on the AMI clips).
+
+| Model | Size | FLEURS WER | AMI WER | RTF (AMI clips) | Peak RSS |
+|---|---|---|---|---|---|
+| TinyASR en-es-it-pt (INT4) | 35 + 2 MiB | 9.90 | 29.03 | 0.028 | ~90-125 MB |
+| Whisper base stock q5_1 | 57 MiB | **9.66** | 31.84 | 0.53 | 194 MB |
+| Whisper tiny stock q5_1 | 31 MiB | 15.03 | 34.22 | 0.27 | 128 MB |
+| Whisper tiny + LoRA AMI (ours) q8_0 | 41.5 MiB | 22.84 | **24.4** | 0.11-0.20 | 141 MB |
+
+On read English (FLEURS) stock Whisper base q5_1 and TinyASR are tied (9.66 vs 9.90, 300 clips, so the gap is noise). TinyASR is smaller (37 vs 57 MiB) and about 10-20x faster on CPU. On AMI meetings our AMI-tuned tiny is best (24.4); TinyASR is 3 points better than stock base. TinyASR's own README reports 7.8 WER on FLEURS English; that is a different subset and scoring, so not comparable to these numbers.
+
 ## 1. Fine-tune on Kaggle
 
 1. Create a new Kaggle notebook and **File → Import Notebook** → upload `notebooks/whisper_finetune_kaggle.ipynb`.

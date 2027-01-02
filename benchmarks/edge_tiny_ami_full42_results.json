@@ -1,0 +1,54 @@
+{
+  "run": {
+    "gpu": "Tesla T4",
+    "train_wall_seconds": 5085,
+    "peak_gpu_mem_gb": 2.78,
+    "steps": 7500,
+    "best_step": 6000,
+    "best_val_wer_normalized": 13.601161665053244
+  },
+  "lora_test": {
+    "test_loss": 0.33148178458213806,
+    "test_wer": 18.868589969669184,
+    "test_wer_normalized": 18.62427433508843
+  },
+  "baseline_test": {
+    "test_loss": 1.6926393508911133,
+    "test_wer": 49.84834591239331,
+    "test_wer_normalized": 30.592682597542865
+  },
+  "hallucination": {
+    "zero_shot": {
+      "silence_nonempty_pct": 100.0,
+      "noise_nonempty_pct": 100.0,
+      "length_ratio_mean": 0.9518365220132002,
+      "length_ratio_p95": 1.3333333333333333,
+      "repetition_loops_pct": 0.0,
+      "examples_noise": [
+        " you",
+        " you",
+        " you"
+      ]
+    },
+    "lora": {
+      "silence_nonempty_pct": 100.0,
+      "noise_nonempty_pct": 100.0,
+      "length_ratio_mean": 0.9996925707072276,
+      "length_ratio_p95": 1.1674242424242418,
+      "repetition_loops_pct": 0.2,
+      "examples_noise": [
+        "mm",
+        "mm",
+        "mm"
+      ]
+    }
+  },
+  "ggml_sizes_mib": {
+    "fp16": 74.1,
+    "q4_k": "written but does not load: , expected 21233664 whisper_init_with_params_no_state: failed to load model error: failed to initialize whisper context ",
+    "q5_k": "written but does not load: , expected 25952256 whisper_init_with_params_no_state: failed to load model error: failed to initialize whisper context ",
+    "q4_0": 24.1,
+    "q5_0": 28.5,
+    "q8_0": 41.5
+  }
+}
